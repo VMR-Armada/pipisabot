@@ -278,7 +278,7 @@ def day_text(report: DayReport, *, week: bool = False) -> str:
     measures = _summed_measures(report.measures) if week else report.measures
     if measures:
         for measure in measures:
-            lines.append(f"{_safe(measure.name)} {_measure_change(measure.delta)}")
+            lines.append(f"{_safe(measure.name)} {_signed_tight(measure.delta)}")
     else:
         lines.append("нет")
     lines.append("Дуэли:")
@@ -318,14 +318,6 @@ def _summed_measures(measures: tuple[Measure, ...]) -> tuple[Measure, ...]:
         row[0] = measure.name
         row[1] = int(row[1]) + measure.delta
     return tuple(Measure(str(totals[key][0]), int(totals[key][1]), 0, 0) for key in order)
-
-
-def _measure_change(delta: int) -> str:
-    if delta > 0:
-        return f"+ {delta} см"
-    if delta < 0:
-        return f"- {abs(delta)} см"
-    return "0 см"
 
 
 def _signed_tight(value: int) -> str:

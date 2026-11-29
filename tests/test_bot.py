@@ -237,8 +237,8 @@ class TextTests(unittest.TestCase):
             "\n".join(
                 [
                     "Замеры:",
-                    "Анна + 10 см",
-                    "Борис - 3 см",
+                    "Анна +10 см",
+                    "Борис -3 см",
                     "Дуэли:",
                     "Анна 2-1-0 Борис (+4 см)",
                     "Баттлкапы:",
@@ -264,9 +264,9 @@ class TextTests(unittest.TestCase):
             ),
             week=True,
         )
-        self.assertIn("Анна + 14 см", summed)
-        self.assertIn("Борис - 3 см", summed)
-        self.assertNotIn("Анна + 4 см", summed)
+        self.assertIn("Анна +14 см", summed)
+        self.assertIn("Борис -3 см", summed)
+        self.assertNotIn("Анна +4 см", summed)
         self.assertLess(summed.index("Анна"), summed.index("Борис"))
 
     def test_day_duels_keep_a_personal_score(self) -> None:
