@@ -14,6 +14,7 @@ from PIL import Image
 from aiogram.exceptions import TelegramBadRequest, TelegramRetryAfter
 
 from pipisa.battlecup import countdown_seconds, parse_battlecup_minutes, play_battlecup, round_pause
+from pipisa.cleanup import track_command_calls
 from pipisa.day import next_midnight, period_start
 
 from pipisa.db import (
@@ -284,6 +285,8 @@ class TextTests(unittest.TestCase):
         self.assertIn("старше 20 минут", clear_enabled(20))
         self.assertIn("старше 1 минуты", clear_enabled(1))
         self.assertIn("старше 21 минуты", clear_enabled(21))
+        self.assertIn("вызовы команд", clear_enabled(20))
+        self.assertIn("вызовы команд", clear_disabled())
         self.assertIn("больше не удаляю", clear_disabled())
 
     def test_play_streaks_sum_until_zero_or_the_opposite_sign(self) -> None:
@@ -885,6 +888,35 @@ class DatabaseTests(unittest.IsolatedAsyncioTestCase):
         due = set(await self.db.due_bot_messages(self.now))
         self.assertNotIn((-100, 1), due)
         self.assertIn((-200, 5), due)
+
+    async def test_command_call_joins_the_cleanup_queue(self) -> None:
+        await self.db.set_clear_minutes(-100, 20)
+        command = SimpleNamespace(chat=SimpleNamespace(id=-100), message_id=9)
+        private = SimpleNamespace(chat=SimpleNamespace(id=5), message_id=3)
+
+        async def handler(event: object, data: dict[str, object]) -> str:
+            return "ok"
+
+        self.assertEqual(await track_command_calls(handler, command, {"db": self.db}), "ok")
+        self.assertEqual(await track_command_calls(handler, private, {"db": self.db}), "ok")
+        cursor = await self.db.conn.execute("SELECT chat_id, message_id FROM bot_messages")
+        saved = {(int(row["chat_id"]), int(row["message_id"])) for row in await cursor.fetchall()}
+        self.assertEqual(saved, {(-100, 9)})
+
+        self.now += 21 * 60
+        self.assertIn((-100, 9), set(await self.db.due_bot_messages(self.now)))
+
+        async def broken(event: object, data: dict[str, object]) -> None:
+            raise RuntimeError("сбой")
+
+        failed = SimpleNamespace(chat=SimpleNamespace(id=-100), message_id=10)
+        with self.assertRaises(RuntimeError):
+            await track_command_calls(broken, failed, {"db": self.db})
+        cursor = await self.db.conn.execute(
+            "SELECT message_id FROM bot_messages WHERE chat_id = ? AND message_id = ?",
+            (-100, 10),
+        )
+        self.assertIsNotNone(await cursor.fetchone())
 
     async def test_old_duel_table_accepts_open_challenge(self) -> None:
         await self.db.close()

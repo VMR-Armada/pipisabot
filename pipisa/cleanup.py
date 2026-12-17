@@ -3,6 +3,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 from aiogram import Bot
 from aiogram.client.session.middlewares.base import (
@@ -41,6 +43,23 @@ class TrackBotMessages(BaseRequestMiddleware):
             except Exception:
                 logger.exception("Не удалось запомнить сообщение %s", result.message_id)
         return result
+
+
+async def track_command_calls(
+    handler: Callable[[Message, dict[str, Any]], Awaitable[Any]],
+    event: Message,
+    data: dict[str, Any],
+) -> Any:
+    try:
+        return await handler(event, data)
+    finally:
+        if event.chat.id < 0:
+            db = data.get("db")
+            if isinstance(db, Database):
+                try:
+                    await db.track_message(event.chat.id, event.message_id)
+                except Exception:
+                    logger.exception("Не удалось запомнить команду %s", event.message_id)
 
 
 async def watch_cleanup(bot: Bot, db: Database) -> None:

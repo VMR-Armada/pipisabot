@@ -29,7 +29,7 @@ from pipisa.battlecup import (
     join_keyboard,
     parse_battlecup_minutes,
 )
-from pipisa.cleanup import CLEAR_MAX_MINUTES, CLEAR_MIN_MINUTES
+from pipisa.cleanup import CLEAR_MAX_MINUTES, CLEAR_MIN_MINUTES, track_command_calls
 from pipisa.db import Database, Entry, Standing
 from pipisa.stats_card import CardData, render_stats
 from pipisa.telegram_errors import delivery_target, describe_telegram_error, notice_with_cause, tell_user
@@ -62,6 +62,7 @@ from pipisa.texts import (
 
 logger = logging.getLogger(__name__)
 router = Router()
+router.message.middleware(track_command_calls)
 
 GROUP_TYPES = {ChatType.GROUP, ChatType.SUPERGROUP}
 
