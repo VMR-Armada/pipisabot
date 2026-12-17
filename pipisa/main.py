@@ -63,7 +63,10 @@ async def run(config: Config) -> None:
     await db.connect()
     bot = Bot(
         token=config.bot_token,
-        default=DefaultBotProperties(parse_mode=ParseMode.HTML),
+        default=DefaultBotProperties(
+            parse_mode=ParseMode.HTML,
+            disable_notification=True,
+        ),
     )
     dp = Dispatcher(db=db)
     dp.include_router(router)
